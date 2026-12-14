@@ -29,6 +29,7 @@ public class PlayService extends Service {
     static final String CARD_CHANNEL = "dhun_card";
     static final String CMD = "com.dhun.player.CMD";
     static volatile boolean running = false;
+    static volatile String lastErr = "";
 
     private static MediaSession session;
     private static String curTitle = "Dhun";
@@ -47,7 +48,7 @@ public class PlayService extends Service {
             return START_NOT_STICKY;
         }
         Notification n;
-        try { n = simple(this); } catch (Throwable e) { n = minimal(this); }
+        try { n = simple(this); } catch (Throwable e) { lastErr += " simple:" + e; n = minimal(this); }
         try {
             if (Build.VERSION.SDK_INT >= 29) {
                 startForeground(ID, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK);
@@ -56,7 +57,8 @@ public class PlayService extends Service {
             }
             running = true;
             postCard(this);
-        } catch (Exception e) {
+        } catch (Throwable e) {
+            lastErr += " startForeground:" + e;
             running = false;
             stopSelf();
         }
@@ -157,7 +159,7 @@ public class PlayService extends Service {
     static void postCard(Context c) {
         try {
             ((NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE)).notify(CARD_ID, buildCard(c));
-        } catch (Throwable e) { }
+        } catch (Throwable e) { lastErr += " card:" + e; }
     }
 
     static Notification buildCard(Context c) {
@@ -203,8 +205,8 @@ public class PlayService extends Service {
             }
             Intent i = new Intent(c, PlayService.class);
             if (Build.VERSION.SDK_INT >= 26) c.startForegroundService(i); else c.startService(i);
-        } catch (Exception e) {
-            // starting from the background can be refused by Android; the song keeps playing anyway
+        } catch (Throwable e) {
+            lastErr += " start:" + e;
         }
     }
 

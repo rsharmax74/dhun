@@ -96,6 +96,39 @@ public class MusicLibraryPlugin extends Plugin {
         call.resolve();
     }
 
+    /** Reports what the system actually shows for Dhun, so a missing notification can be explained. */
+    @PluginMethod
+    public void diag(PluginCall call) {
+        android.content.Context c = getContext().getApplicationContext();
+        JSObject o = new JSObject();
+        o.put("enabled", PlayService.enabled(c));
+        o.put("running", PlayService.running);
+        o.put("err", PlayService.lastErr);
+        o.put("sdk", Build.VERSION.SDK_INT);
+        try {
+            android.app.NotificationManager nm = (android.app.NotificationManager) c.getSystemService(android.content.Context.NOTIFICATION_SERVICE);
+            StringBuilder sb = new StringBuilder();
+            if (Build.VERSION.SDK_INT >= 23) {
+                for (android.service.notification.StatusBarNotification n : nm.getActiveNotifications()) {
+                    sb.append(n.getId());
+                    if (Build.VERSION.SDK_INT >= 26) sb.append("/").append(n.getNotification().getChannelId());
+                    sb.append(" ");
+                }
+            }
+            o.put("active", sb.toString());
+            StringBuilder cb = new StringBuilder();
+            if (Build.VERSION.SDK_INT >= 26) {
+                for (android.app.NotificationChannel ch : nm.getNotificationChannels()) {
+                    cb.append(ch.getId()).append("=").append(ch.getImportance()).append(" ");
+                }
+            }
+            o.put("channels", cb.toString());
+        } catch (Throwable e) {
+            o.put("active", "error " + e);
+        }
+        call.resolve(o);
+    }
+
     @PluginMethod
     public void stopPlayback(PluginCall call) {
         PlayService.hide(getContext().getApplicationContext());
