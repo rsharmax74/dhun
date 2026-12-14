@@ -99,4 +99,19 @@ if (!m3.includes('.PlayService')) {
 }
 fs.writeFileSync(mf, m3);
 
+// fixed signing key: every build is signed with debug.keystore, so new APKs install over the old app
+try {
+  const ks = path.join(__dirname, 'debug.keystore');
+  const gf = ['build.gradle', 'build.gradle.kts'].map(n => path.join(A, 'app', n)).find(f => fs.existsSync(f));
+  if (gf && fs.existsSync(ks) && gf.endsWith('.gradle')) {
+    let g = fs.readFileSync(gf, 'utf8');
+    if (!g.includes('dhunSigning')) {
+      const kp = ks.replace(/\\/g, '/');
+      g = g.replace(/android\s*\{/, "android {\n    // dhunSigning\n    signingConfigs {\n        debug {\n            storeFile file('" + kp + "')\n            storePassword 'android'\n            keyAlias 'androiddebugkey'\n            keyPassword 'android'\n        }\n    }");
+      fs.writeFileSync(gf, g);
+      console.log('Fixed signing key laga di.');
+    }
+  }
+} catch (e) { console.log('Signing key nahi lagi: ' + e.message); }
+
 console.log('Setup ho gaya. Ab chalao: npx cap sync android');
