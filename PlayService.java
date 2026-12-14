@@ -46,7 +46,8 @@ public class PlayService extends Service {
             if (!running) { stopSelf(); }
             return START_NOT_STICKY;
         }
-        Notification n = simple(this);
+        Notification n;
+        try { n = simple(this); } catch (Throwable e) { n = minimal(this); }
         try {
             if (Build.VERSION.SDK_INT >= 29) {
                 startForeground(ID, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK);
@@ -116,7 +117,7 @@ public class PlayService extends Service {
         return new Notification.Action.Builder(Icon.createWithResource("android", icon), label, cmd(c, name, req)).build();
     }
 
-    /** The always-visible notification that keeps the service alive (title + text buttons). */
+    /** The always-visible notification that keeps the service alive (same plain style that worked before). */
     static Notification simple(Context c) {
         NotificationManager nm = (NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE);
         if (Build.VERSION.SDK_INT >= 26 && nm.getNotificationChannel(CHANNEL) == null) {
@@ -126,21 +127,37 @@ public class PlayService extends Service {
         }
         Intent open = new Intent(c, MainActivity.class).setFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_CLEAR_TOP);
         int fl = PendingIntent.FLAG_UPDATE_CURRENT | (Build.VERSION.SDK_INT >= 23 ? PendingIntent.FLAG_IMMUTABLE : 0);
-        Notification.Builder b = Build.VERSION.SDK_INT >= 26 ? new Notification.Builder(c, CHANNEL) : new Notification.Builder(c);
-        b.setSmallIcon(android.R.drawable.ic_media_play).setContentTitle(curTitle).setContentText("Dhun")
-            .setContentIntent(PendingIntent.getActivity(c, 0, open, fl)).setOngoing(curPlaying).setOnlyAlertOnce(true).setShowWhen(false)
-            .addAction(act(c, android.R.drawable.ic_media_previous, "Pichla", "prev", 1))
-            .addAction(act(c, curPlaying ? android.R.drawable.ic_media_pause : android.R.drawable.ic_media_play, curPlaying ? "Roko" : "Chalao", "play", 2))
-            .addAction(act(c, android.R.drawable.ic_media_next, "Agla", "next", 3));
-        try { Bitmap art = BitmapFactory.decodeResource(c.getResources(), R.mipmap.ic_launcher); if (art != null) b.setLargeIcon(art); } catch (Exception e) { }
+        androidx.core.app.NotificationCompat.Builder b = new androidx.core.app.NotificationCompat.Builder(c, CHANNEL)
+            .setSmallIcon(android.R.drawable.ic_media_play)
+            .setContentTitle(curTitle)
+            .setContentText("Dhun")
+            .setContentIntent(PendingIntent.getActivity(c, 0, open, fl))
+            .setOngoing(curPlaying)
+            .setOnlyAlertOnce(true)
+            .setShowWhen(false)
+            .setVisibility(androidx.core.app.NotificationCompat.VISIBILITY_PUBLIC)
+            .addAction(android.R.drawable.ic_media_previous, "Pichla", cmd(c, "prev", 1))
+            .addAction(curPlaying ? android.R.drawable.ic_media_pause : android.R.drawable.ic_media_play, curPlaying ? "Roko" : "Chalao", cmd(c, "play", 2))
+            .addAction(android.R.drawable.ic_media_next, "Agla", cmd(c, "next", 3));
+        try { Bitmap art = BitmapFactory.decodeResource(c.getResources(), R.mipmap.ic_launcher); if (art != null) b.setLargeIcon(art); } catch (Throwable e) { }
         return b.build();
+    }
+
+    /** Barest possible notification, used only if the normal one cannot be built. */
+    static Notification minimal(Context c) {
+        NotificationManager nm = (NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE);
+        if (Build.VERSION.SDK_INT >= 26 && nm.getNotificationChannel(CHANNEL) == null) {
+            nm.createNotificationChannel(new NotificationChannel(CHANNEL, "Dhun chal rahi hai", NotificationManager.IMPORTANCE_LOW));
+        }
+        return new androidx.core.app.NotificationCompat.Builder(c, CHANNEL)
+            .setSmallIcon(android.R.drawable.ic_media_play).setContentTitle(curTitle).setContentText("Dhun").setOngoing(true).build();
     }
 
     /** The music card with icon buttons and a seek bar (shown by the system as a media player). */
     static void postCard(Context c) {
         try {
             ((NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE)).notify(CARD_ID, buildCard(c));
-        } catch (Exception e) { }
+        } catch (Throwable e) { }
     }
 
     static Notification buildCard(Context c) {
@@ -178,7 +195,9 @@ public class PlayService extends Service {
         curTitle = title; curPlaying = playing; curPos = pos; curDur = dur;
         try {
             if (running) {
-                ((NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE)).notify(ID, simple(c));
+                Notification n;
+                try { n = simple(c); } catch (Throwable e) { n = minimal(c); }
+                ((NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE)).notify(ID, n);
                 postCard(c);
                 return;
             }
