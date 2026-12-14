@@ -1,0 +1,44 @@
+DHUN ANDROID APP - LAPTOP SE BANANE KE STEPS
+=============================================
+
+PEHLE SE CHAHIYE (sirf ek baar)
+1. Node.js (LTS) install karo: nodejs.org
+2. Android Studio install karo: developer.android.com/studio
+   Pehli baar kholne par jo bhi download maange, sab hone do.
+
+APP BANANA
+1. DhunAndroid.zip ko unzip karo. Folder DhunAndroid banega (andar package.json dikhe).
+2. Is folder me Command Prompt / Terminal kholo.
+   (Windows: folder ke address bar me cmd likho aur Enter dabao.)
+3. Ye commands ek-ek karke chalao:
+
+     npm install
+     npx cap add android
+     node setup.js
+     npx cap sync android
+     npx cap open android
+
+   node setup.js ke baad "Setup ho gaya" likha aana chahiye.
+4. Android Studio khulega. Neeche Gradle sync poora hone do.
+   "Upgrade Gradle / Update" popup aaye to Update dabao.
+
+PHONE PAR CHALANA
+1. Phone: Settings > About phone > Build number par 7 baar tap karo.
+2. Settings > Developer options > USB debugging ON karo.
+3. Phone ko USB se laptop se jodo. "Allow USB debugging" aaye to Allow karo.
+4. Android Studio me upar hara Run (triangle) button dabao.
+5. App kholne par Music aur Notifications ki permission Allow karo.
+
+APK FILE BANANA (dosto ko dene ke liye)
+1. Android Studio: Build > Build Bundle(s) / APK(s) > Build APK(s)
+2. Neeche "locate" dabao, app-debug.apk mil jayegi.
+3. WhatsApp / Drive se bhejo. Dosto ko "Unknown sources se install" allow karna hoga.
+
+PURANA PROJECT UPDATE KARNA HO TO
+android folder delete karo, phir upar ke 4 commands (cap add, setup.js, cap sync, cap open) dobara chalao.
+
+AGAR KUCH ATKE
+- npm not found: Node.js install karke terminal band karke dobara kholo.
+- Gradle error: error ka text bhej do.
+- Gaane nahi dikhe: Settings > Apps > Dhun > Permissions > Music allow, phir app me Refresh.
+- Gaana background me ruke: Settings me Dhun ki battery ko Unrestricted karo.

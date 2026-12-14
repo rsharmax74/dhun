@@ -1,0 +1,78 @@
+DHUN ANDROID APP: BANANE KE STEPS
+=================================
+
+Yeh app phone ke saare gaane apne aap dhoondh leta hai. Pehli baar khulne par
+"Music" ki permission maangta hai. Gaane chunne nahi padte.
+
+Isse banane ke liye laptop (Windows, Mac ya Linux) chahiye. Ek baar ka kaam hai,
+lagbhag 30 se 60 minute (zyadatar downloads ka intezaar).
+
+PEHLE YEH 2 SOFTWARE INSTALL KARO (free)
+1. Node.js: nodejs.org se "LTS" version download karke install karo.
+2. Android Studio: developer.android.com/studio se download karke install karo.
+   Pehli baar khologe to woh kuch cheezein download karega. Poora hone do.
+
+PHONE TAIYAAR KARO
+3. Phone: Settings > About phone > "Build number" par 7 baar tap karo.
+4. Settings > Developer options > "USB debugging" ON karo.
+5. Phone ko USB cable se laptop se jodo. Phone par "Allow USB debugging?" aaye to Allow dabao.
+
+APP BANAO (terminal / command prompt me)
+6. Is zip ko unzip karo. Jo "DhunAndroid" folder bane, uske andar terminal kholo.
+   Windows: folder me address bar me "cmd" likhkar Enter.
+   Mac: folder par right-click > "New Terminal at Folder".
+7. Yeh commands ek ek karke chalao (har ek ke khatam hone ka intezaar karo):
+
+   npm install
+   npx cap add android
+   node setup.js
+   npx cap sync android
+   npx cap open android
+
+   Aakhri command se Android Studio khulega.
+
+ANDROID STUDIO ME
+8. Neeche "Gradle sync" chal raha hoga. Khatam hone do (kuch minute lagte hain).
+   Agar "Update Gradle / Android Gradle Plugin?" jaisa sawaal aaye to "Not now" ya "Don't remind" dabao.
+9. Upar beech me device ke dropdown me apna phone chuno.
+10. Uske bagal hara "Run" button (triangle) dabao.
+11. App phone me install hokar khul jayega. Music permission maangega, "Allow" dabao.
+    Phir saare gaane apne aap list me aa jayenge.
+
+DOSTON KO APK BHEJNA
+12. Android Studio me: Build > Build Bundle(s) / APK(s) > Build APK(s).
+13. Ban jaane par neeche "locate" link aayega. File yahan hoti hai:
+    android/app/build/outputs/apk/debug/app-debug.apk
+14. Is file ko WhatsApp se bhejo. Dost ko phone me "Install unknown apps" allow karna hoga.
+    (Play Store par daalne ke liye alag signed build aur Google developer account chahiye.)
+
+ATKE TO
+- "android folder nahi mila": step 7 me "npx cap add android" pehle chalao.
+- Gaane list me nahi aaye: app me upar "Gaane dhoondo" dabao. Phir bhi nahi to
+  Phone Settings > Apps > Dhun > Permissions me Music allow karo.
+- Gaane dikhe par chale nahi: yeh mujhe batana. Yeh hissa abhi phone par test nahi hua hai.
+- Koi bhi error aaye to uska poora text copy karke mujhe bhej do.
+
+NAYE FEATURES KE BAARE ME (Android)
+- Card share: gaane ka card banakar WhatsApp/Instagram par bhejne ke liye share dabao.
+  Yeh hissa phone par abhi test nahi hua hai. Agar share sheet na khule to mujhe batana.
+- Vibration ke liye setup.js apne aap permission jod deta hai.
+- Hilao-gaana-badlo aur ulta-rakho-pause: Settings (cup wale icon ke andar) se on karo.
+
+----------------------------------------
+NAYA: Background play (screen band ya doosra app khula ho tab bhi gaana chalta rahe)
+- Gaana chalte hi upar notification aati hai: Pichla / Roko-Chalao / Agla buttons ke saath.
+- Pehli baar app "Notifications" ki permission maangegi. Allow kar do, warna gaana chalega par notification nahi dikhegi.
+- Purana project hai to: android folder delete karo, phir npx cap add android, node setup.js, npx cap sync android chalao.
+- Phone ki battery saver settings me Dhun ko "Unrestricted" kar do, kuch phones (Xiaomi, Oppo, Vivo) background app band kar dete hain.
+
+----------------------------------------
+NAYA: Lock screen par rangeen beat
+- App ke Settings (trophy wala icon > Settings) me "Lock screen par rangeen beat" ON karo.
+- Dhun kholkar gaana chalao, phir power button dabakar screen band karo. Screen dobara jalane par lock screen ke upar gaane ke saath rangeen patti chalegi.
+- Unlock karne ke liye upar swipe karo.
+- Dhun app khuli (background me nahi, sabse upar wali) honi chahiye.
+
+NAYA: Fixed signing key (debug.keystore)
+- debug.keystore file ko repo me upar (root) rakho, aur build.yml naya wala use karo.
+- Iske baad naya APK purani app ke upar seedha install hoga, uninstall nahi karna padega (pehli baar ek baar uninstall karna padega).
