@@ -1548,6 +1548,11 @@ async function nativeInit(){
     audio.addEventListener('play',()=>{ clearTimeout(stopT); push(); });
     ['loadedmetadata','durationchange','seeked'].forEach(ev=>audio.addEventListener(ev,()=>{ if(!audio.paused) push(); }));
     audio.addEventListener('pause',()=>{ push(); clearTimeout(stopT); stopT=setTimeout(()=>{ if(audio.paused) P.stopPlayback().catch(()=>{}); },600000); });
+    const diagText=r=>'Notification jaanch\n\nAllow: '+(r.enabled?'haan':'NAHI')+'\nService chal rahi: '+(r.running?'haan':'NAHI')+'\nBani hui notification: '+(r.active||'koi nahi')+'\nChannels: '+(r.channels||'-')+'\nError: '+(r.err||'koi nahi')+'\nAndroid: '+r.sdk;
+    let diagDone=false;
+    audio.addEventListener('play',()=>{ if(diagDone) return; diagDone=true; setTimeout(()=>{ P.diag().then(r=>{ if(!r.active||r.err||!r.running||!r.enabled) alert(diagText(r)); }).catch(()=>{}); },5000); });
+    const _rs=renderSettings;
+    renderSettings=function(){ _rs(); const b=el('button','link','Notification ki jaanch karo'); b.type='button'; b.addEventListener('click',()=>{ P.diag().then(r=>alert(diagText(r))).catch(e=>alert('Jaanch nahi ho paayi: '+e)); }); $('#tab-set').appendChild(b); };
     P.addListener('media',e=>{ const a=String((e&&e.action)||'');
       if(a==='play'){ if(audio.paused) toggle(); else audio.pause(); }
       else if(a==='pause') audio.pause();

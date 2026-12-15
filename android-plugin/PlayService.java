@@ -25,8 +25,11 @@ import android.os.IBinder;
 public class PlayService extends Service {
     static final String CHANNEL = "dhun_play";
     static final int ID = 4107;
+    static final int CARD_ID = 4108;
+    static final String CARD_CHANNEL = "dhun_card";
     static final String CMD = "com.dhun.player.CMD";
     static volatile boolean running = false;
+    static volatile String lastErr = "";
 
     private static MediaSession session;
     private static String curTitle = "Dhun";
@@ -45,7 +48,7 @@ public class PlayService extends Service {
             return START_NOT_STICKY;
         }
         Notification n;
-        try { n = build(this); } catch (Exception e) { n = fallback(this); }
+        try { n = simple(this); } catch (Throwable e) { lastErr += " simple:" + e; n = minimal(this); }
         try {
             if (Build.VERSION.SDK_INT >= 29) {
                 startForeground(ID, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK);
@@ -53,7 +56,9 @@ public class PlayService extends Service {
                 startForeground(ID, n);
             }
             running = true;
-        } catch (Exception e) {
+            postCard(this);
+        } catch (Throwable e) {
+            lastErr += " startForeground:" + e;
             running = false;
             stopSelf();
         }
@@ -114,22 +119,8 @@ public class PlayService extends Service {
         return new Notification.Action.Builder(Icon.createWithResource("android", icon), label, cmd(c, name, req)).build();
     }
 
-    /** Plain notification, used only if the music card could not be built. */
-    static Notification fallback(Context c) {
-        NotificationManager nm = (NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE);
-        if (Build.VERSION.SDK_INT >= 26 && nm.getNotificationChannel(CHANNEL) == null) {
-            NotificationChannel ch = new NotificationChannel(CHANNEL, "Dhun chal rahi hai", NotificationManager.IMPORTANCE_LOW);
-            nm.createNotificationChannel(ch);
-        }
-        Intent open = new Intent(c, MainActivity.class).setFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_CLEAR_TOP);
-        int fl = PendingIntent.FLAG_UPDATE_CURRENT | (Build.VERSION.SDK_INT >= 23 ? PendingIntent.FLAG_IMMUTABLE : 0);
-        Notification.Builder b = Build.VERSION.SDK_INT >= 26 ? new Notification.Builder(c, CHANNEL) : new Notification.Builder(c);
-        return b.setSmallIcon(android.R.drawable.ic_media_play).setContentTitle(curTitle).setContentText("Dhun")
-            .setContentIntent(PendingIntent.getActivity(c, 0, open, fl)).setOngoing(true).build();
-    }
-
-    static Notification build(Context c) {
-        updateSession(c);
+    /** The always-visible notification that keeps the service alive (same plain style that worked before). */
+    static Notification simple(Context c) {
         NotificationManager nm = (NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE);
         if (Build.VERSION.SDK_INT >= 26 && nm.getNotificationChannel(CHANNEL) == null) {
             NotificationChannel ch = new NotificationChannel(CHANNEL, "Dhun chal rahi hai", NotificationManager.IMPORTANCE_LOW);
@@ -138,7 +129,50 @@ public class PlayService extends Service {
         }
         Intent open = new Intent(c, MainActivity.class).setFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_CLEAR_TOP);
         int fl = PendingIntent.FLAG_UPDATE_CURRENT | (Build.VERSION.SDK_INT >= 23 ? PendingIntent.FLAG_IMMUTABLE : 0);
-        Notification.Builder b = Build.VERSION.SDK_INT >= 26 ? new Notification.Builder(c, CHANNEL) : new Notification.Builder(c);
+        androidx.core.app.NotificationCompat.Builder b = new androidx.core.app.NotificationCompat.Builder(c, CHANNEL)
+            .setSmallIcon(android.R.drawable.ic_media_play)
+            .setContentTitle(curTitle)
+            .setContentText("Dhun")
+            .setContentIntent(PendingIntent.getActivity(c, 0, open, fl))
+            .setOngoing(curPlaying)
+            .setOnlyAlertOnce(true)
+            .setShowWhen(false)
+            .setVisibility(androidx.core.app.NotificationCompat.VISIBILITY_PUBLIC)
+            .addAction(android.R.drawable.ic_media_previous, "Pichla", cmd(c, "prev", 1))
+            .addAction(curPlaying ? android.R.drawable.ic_media_pause : android.R.drawable.ic_media_play, curPlaying ? "Roko" : "Chalao", cmd(c, "play", 2))
+            .addAction(android.R.drawable.ic_media_next, "Agla", cmd(c, "next", 3));
+        try { Bitmap art = BitmapFactory.decodeResource(c.getResources(), R.mipmap.ic_launcher); if (art != null) b.setLargeIcon(art); } catch (Throwable e) { }
+        return b.build();
+    }
+
+    /** Barest possible notification, used only if the normal one cannot be built. */
+    static Notification minimal(Context c) {
+        NotificationManager nm = (NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE);
+        if (Build.VERSION.SDK_INT >= 26 && nm.getNotificationChannel(CHANNEL) == null) {
+            nm.createNotificationChannel(new NotificationChannel(CHANNEL, "Dhun chal rahi hai", NotificationManager.IMPORTANCE_LOW));
+        }
+        return new androidx.core.app.NotificationCompat.Builder(c, CHANNEL)
+            .setSmallIcon(android.R.drawable.ic_media_play).setContentTitle(curTitle).setContentText("Dhun").setOngoing(true).build();
+    }
+
+    /** The music card with icon buttons and a seek bar (shown by the system as a media player). */
+    static void postCard(Context c) {
+        try {
+            ((NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE)).notify(CARD_ID, buildCard(c));
+        } catch (Throwable e) { lastErr += " card:" + e; }
+    }
+
+    static Notification buildCard(Context c) {
+        updateSession(c);
+        NotificationManager nm = (NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE);
+        if (Build.VERSION.SDK_INT >= 26 && nm.getNotificationChannel(CARD_CHANNEL) == null) {
+            NotificationChannel ch = new NotificationChannel(CARD_CHANNEL, "Dhun music card", NotificationManager.IMPORTANCE_LOW);
+            ch.setShowBadge(false);
+            nm.createNotificationChannel(ch);
+        }
+        Intent open = new Intent(c, MainActivity.class).setFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+        int fl = PendingIntent.FLAG_UPDATE_CURRENT | (Build.VERSION.SDK_INT >= 23 ? PendingIntent.FLAG_IMMUTABLE : 0);
+        Notification.Builder b = Build.VERSION.SDK_INT >= 26 ? new Notification.Builder(c, CARD_CHANNEL) : new Notification.Builder(c);
         b.setSmallIcon(android.R.drawable.ic_media_play)
             .setContentTitle(curTitle)
             .setContentText("Dhun")
@@ -164,14 +198,15 @@ public class PlayService extends Service {
         try {
             if (running) {
                 Notification n;
-                try { n = build(c); } catch (Exception e) { n = fallback(c); }
+                try { n = simple(c); } catch (Throwable e) { n = minimal(c); }
                 ((NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE)).notify(ID, n);
+                postCard(c);
                 return;
             }
             Intent i = new Intent(c, PlayService.class);
             if (Build.VERSION.SDK_INT >= 26) c.startForegroundService(i); else c.startService(i);
-        } catch (Exception e) {
-            // starting from the background can be refused by Android; the song keeps playing anyway
+        } catch (Throwable e) {
+            lastErr += " start:" + e;
         }
     }
 
@@ -180,6 +215,7 @@ public class PlayService extends Service {
     }
 
     static void hide(Context c) {
+        try { ((NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE)).cancel(CARD_ID); } catch (Exception e) { }
         try { c.stopService(new Intent(c, PlayService.class)); } catch (Exception e) { }
         running = false;
         releaseSession();
