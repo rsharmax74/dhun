@@ -30,6 +30,8 @@ public class PlayService extends Service {
     static final String CMD = "com.dhun.player.CMD";
     static volatile boolean running = false;
     static volatile String lastErr = "";
+    static volatile boolean useCard = true;
+    static volatile String shown = "";
 
     private static MediaSession session;
     private static String curTitle = "Dhun";
@@ -47,8 +49,7 @@ public class PlayService extends Service {
             if (!running) { stopSelf(); }
             return START_NOT_STICKY;
         }
-        Notification n;
-        try { n = simple(this); } catch (Throwable e) { lastErr += " simple:" + e; n = minimal(this); }
+        Notification n = current(this);
         try {
             if (Build.VERSION.SDK_INT >= 29) {
                 startForeground(ID, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK);
@@ -56,7 +57,7 @@ public class PlayService extends Service {
                 startForeground(ID, n);
             }
             running = true;
-            postCard(this);
+            try { ((NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE)).cancel(CARD_ID); } catch (Exception e) { }
         } catch (Throwable e) {
             lastErr += " startForeground:" + e;
             running = false;
@@ -155,6 +156,16 @@ public class PlayService extends Service {
             .setSmallIcon(android.R.drawable.ic_media_play).setContentTitle(curTitle).setContentText("Dhun").setOngoing(true).build();
     }
 
+    /** The one notification Dhun shows: the icon card if it can be built, else the plain text one. */
+    static Notification current(Context c) {
+        if (useCard) {
+            try { Notification n = buildCard(c); shown = "card"; return n; }
+            catch (Throwable e) { lastErr += " card:" + e; }
+        }
+        shown = "simple";
+        try { return simple(c); } catch (Throwable e) { lastErr += " simple:" + e; return minimal(c); }
+    }
+
     /** The music card with icon buttons and a seek bar (shown by the system as a media player). */
     static void postCard(Context c) {
         try {
@@ -197,10 +208,7 @@ public class PlayService extends Service {
         curTitle = title; curPlaying = playing; curPos = pos; curDur = dur;
         try {
             if (running) {
-                Notification n;
-                try { n = simple(c); } catch (Throwable e) { n = minimal(c); }
-                ((NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE)).notify(ID, n);
-                postCard(c);
+                ((NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE)).notify(ID, current(c));
                 return;
             }
             Intent i = new Intent(c, PlayService.class);

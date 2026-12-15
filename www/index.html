@@ -1542,13 +1542,16 @@ async function nativeInit(){
     toast(tracks.length?tracks.length+' gaane mil gaye':'Phone me koi gaana nahi mila');
   }
   if(P&&P.setPlayback){
+    if(cfg.cardnotif===undefined) cfg.cardnotif=true;
+    SET.push(['cardnotif','Notification me icon wala card','Gaana chalte waqt notification me gaane ka card icon buttons ke saath dikhega. Band karoge to text wale buttons aayenge']);
     let stopT=0;
     const push=()=>{ const t=tracks[cur]; const d=isFinite(audio.duration)&&audio.duration>0?audio.duration:(t&&t.dur)||0;
-      P.setPlayback({title:t?t.name:'Dhun',playing:!audio.paused,pos:Math.round((audio.currentTime||0)*1000),dur:Math.round(d*1000)}).then(r=>{ if(r&&r.enabled===false&&!window.__nw){ window.__nw=1; try{ P.askNotify().catch(()=>{}); }catch(e){} toast('Notification band hai. Phone Settings > Apps > Dhun > Notifications me Allow karo.'); } }).catch(()=>{}); };
+      P.setPlayback({title:t?t.name:'Dhun',playing:!audio.paused,card:cfg.cardnotif!==false,pos:Math.round((audio.currentTime||0)*1000),dur:Math.round(d*1000)}).then(r=>{ if(r&&r.enabled===false&&!window.__nw){ window.__nw=1; try{ P.askNotify().catch(()=>{}); }catch(e){} toast('Notification band hai. Phone Settings > Apps > Dhun > Notifications me Allow karo.'); } }).catch(()=>{}); };
     audio.addEventListener('play',()=>{ clearTimeout(stopT); push(); });
+    document.addEventListener('click',e=>{ if(e.target.closest('#tab-set')&&!audio.paused) setTimeout(push,150); });
     ['loadedmetadata','durationchange','seeked'].forEach(ev=>audio.addEventListener(ev,()=>{ if(!audio.paused) push(); }));
     audio.addEventListener('pause',()=>{ push(); clearTimeout(stopT); stopT=setTimeout(()=>{ if(audio.paused) P.stopPlayback().catch(()=>{}); },600000); });
-    const diagText=r=>'Notification jaanch\n\nAllow: '+(r.enabled?'haan':'NAHI')+'\nService chal rahi: '+(r.running?'haan':'NAHI')+'\nBani hui notification: '+(r.active||'koi nahi')+'\nChannels: '+(r.channels||'-')+'\nError: '+(r.err||'koi nahi')+'\nAndroid: '+r.sdk;
+    const diagText=r=>'Notification jaanch\n\nAllow: '+(r.enabled?'haan':'NAHI')+'\nService chal rahi: '+(r.running?'haan':'NAHI')+'\nBani hui notification: '+(r.active||'koi nahi')+'\nChannels: '+(r.channels||'-')+'\nStyle: '+(r.shown||'-')+'\nError: '+(r.err||'koi nahi')+'\nAndroid: '+r.sdk;
     let diagDone=false;
     audio.addEventListener('play',()=>{ if(diagDone) return; diagDone=true; setTimeout(()=>{ P.diag().then(r=>{ if(!r.active||r.err||!r.running||!r.enabled) alert(diagText(r)); }).catch(()=>{}); },5000); });
     const _rs=renderSettings;

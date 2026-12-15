@@ -49,6 +49,7 @@ public class MusicLibraryPlugin extends Plugin {
     @PluginMethod
     public void setPlayback(PluginCall call) {
         Integer pos = call.getInt("pos", 0), dur = call.getInt("dur", 0);
+        PlayService.useCard = !Boolean.FALSE.equals(call.getBoolean("card", true));
         PlayService.show(getContext().getApplicationContext(), call.getString("title", "Dhun"), call.getBoolean("playing", true), pos == null ? 0 : pos, dur == null ? 0 : dur);
         JSObject r = new JSObject();
         r.put("enabled", PlayService.enabled(getContext().getApplicationContext()));
@@ -104,6 +105,7 @@ public class MusicLibraryPlugin extends Plugin {
         o.put("enabled", PlayService.enabled(c));
         o.put("running", PlayService.running);
         o.put("err", PlayService.lastErr);
+        o.put("shown", PlayService.shown);
         o.put("sdk", Build.VERSION.SDK_INT);
         try {
             android.app.NotificationManager nm = (android.app.NotificationManager) c.getSystemService(android.content.Context.NOTIFICATION_SERVICE);
