@@ -184,23 +184,23 @@ public class PlayService extends Service {
         }
         Intent open = new Intent(c, MainActivity.class).setFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_CLEAR_TOP);
         int fl = PendingIntent.FLAG_UPDATE_CURRENT | (Build.VERSION.SDK_INT >= 23 ? PendingIntent.FLAG_IMMUTABLE : 0);
+        android.widget.RemoteViews rv = new android.widget.RemoteViews(c.getPackageName(), R.layout.dhun_notif);
+        rv.setTextViewText(R.id.dn_title, curTitle);
+        rv.setTextViewText(R.id.dn_sub, "Dhun");
+        rv.setImageViewResource(R.id.dn_play, curPlaying ? R.drawable.dn_pause : R.drawable.dn_play);
+        rv.setOnClickPendingIntent(R.id.dn_prev, cmd(c, "prev", 1));
+        rv.setOnClickPendingIntent(R.id.dn_play, cmd(c, "play", 2));
+        rv.setOnClickPendingIntent(R.id.dn_next, cmd(c, "next", 3));
         Notification.Builder b = Build.VERSION.SDK_INT >= 26 ? new Notification.Builder(c, CHANNEL) : new Notification.Builder(c);
         b.setSmallIcon(android.R.drawable.ic_media_play)
-            .setContentTitle(curTitle)
-            .setContentText("Dhun")
             .setContentIntent(PendingIntent.getActivity(c, 0, open, fl))
             .setOngoing(curPlaying)
             .setOnlyAlertOnce(true)
             .setShowWhen(false)
+            .setCategory(Notification.CATEGORY_TRANSPORT)
             .setVisibility(Notification.VISIBILITY_PUBLIC)
-            .addAction(act(c, android.R.drawable.ic_media_previous, "Pichla", "prev", 1))
-            .addAction(act(c, curPlaying ? android.R.drawable.ic_media_pause : android.R.drawable.ic_media_play, curPlaying ? "Roko" : "Chalao", "play", 2))
-            .addAction(act(c, android.R.drawable.ic_media_next, "Agla", "next", 3))
-            .setStyle(new Notification.MediaStyle().setMediaSession(session(c).getSessionToken()).setShowActionsInCompactView(0, 1, 2));
-        try {
-            Bitmap art = BitmapFactory.decodeResource(c.getResources(), R.mipmap.ic_launcher);
-            if (art != null) b.setLargeIcon(art);
-        } catch (Exception e) { }
+            .setStyle(new Notification.DecoratedCustomViewStyle())
+            .setCustomContentView(rv);
         return b.build();
     }
 
