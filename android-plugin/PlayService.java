@@ -31,6 +31,7 @@ public class PlayService extends Service {
     static volatile boolean running = false;
     static volatile String lastErr = "";
     static volatile boolean useCard = true;
+    static volatile boolean lastWant = true;
     static volatile String shown = "";
 
     private static MediaSession session;
@@ -176,14 +177,14 @@ public class PlayService extends Service {
     static Notification buildCard(Context c) {
         updateSession(c);
         NotificationManager nm = (NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE);
-        if (Build.VERSION.SDK_INT >= 26 && nm.getNotificationChannel(CARD_CHANNEL) == null) {
-            NotificationChannel ch = new NotificationChannel(CARD_CHANNEL, "Dhun music card", NotificationManager.IMPORTANCE_LOW);
+        if (Build.VERSION.SDK_INT >= 26 && nm.getNotificationChannel(CHANNEL) == null) {
+            NotificationChannel ch = new NotificationChannel(CHANNEL, "Dhun chal rahi hai", NotificationManager.IMPORTANCE_LOW);
             ch.setShowBadge(false);
             nm.createNotificationChannel(ch);
         }
         Intent open = new Intent(c, MainActivity.class).setFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_CLEAR_TOP);
         int fl = PendingIntent.FLAG_UPDATE_CURRENT | (Build.VERSION.SDK_INT >= 23 ? PendingIntent.FLAG_IMMUTABLE : 0);
-        Notification.Builder b = Build.VERSION.SDK_INT >= 26 ? new Notification.Builder(c, CARD_CHANNEL) : new Notification.Builder(c);
+        Notification.Builder b = Build.VERSION.SDK_INT >= 26 ? new Notification.Builder(c, CHANNEL) : new Notification.Builder(c);
         b.setSmallIcon(android.R.drawable.ic_media_play)
             .setContentTitle(curTitle)
             .setContentText("Dhun")
@@ -207,10 +208,12 @@ public class PlayService extends Service {
     static void show(Context c, String title, boolean playing, long pos, long dur) {
         curTitle = title; curPlaying = playing; curPos = pos; curDur = dur;
         try {
-            if (running) {
+            boolean want = useCard;
+            if (running && want == lastWant) {
                 ((NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE)).notify(ID, current(c));
                 return;
             }
+            lastWant = want;
             Intent i = new Intent(c, PlayService.class);
             if (Build.VERSION.SDK_INT >= 26) c.startForegroundService(i); else c.startService(i);
         } catch (Throwable e) {
